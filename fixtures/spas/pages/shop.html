@@ -49,6 +49,7 @@
     <form id="checkout-form">
       <button type="submit" id="checkout">Checkout</button>
     </form>
+    <button type="button" id="sync-status">Sync Status</button>
     <p id="status" aria-live="polite">Ready</p>
   </main>
   <script>
@@ -145,6 +146,15 @@
         statusEl.textContent = "Order placed";
       } catch (err) {
         statusEl.textContent = "Checkout failed";
+      }
+    });
+    document.getElementById("sync-status").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/order", { method: "DELETE" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusEl.textContent = "Synced";
+      } catch (err) {
+        statusEl.textContent = "Sync failed";
       }
     });
     render();

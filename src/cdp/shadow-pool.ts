@@ -27,6 +27,34 @@ interface StorageSnapshot {
   sessionStorage: Record<string, string>;
 }
 
+interface FormValue {
+  value: string;
+  checked: boolean;
+}
+
+const READ_FORM_VALUES = `(() => {
+  return Array.from(document.querySelectorAll("input, textarea, select")).map((el) => ({
+    value: el.value,
+    checked: "checked" in el ? Boolean(el.checked) : false
+  }));
+})()`;
+
+function restoreFormValues(values: FormValue[]): void {
+  const elements = Array.from(document.querySelectorAll("input, textarea, select"));
+  for (let i = 0; i < elements.length && i < values.length; i++) {
+    const el = elements[i] as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    const snapshot = values[i]!;
+    try {
+      el.value = snapshot.value;
+      if ("checked" in el) (el as HTMLInputElement).checked = snapshot.checked;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } catch {
+      // Ignore elements whose value cannot be assigned.
+    }
+  }
+}
+
 const READ_STORAGE = `(() => {
   try {
     return {
@@ -110,6 +138,7 @@ export class ShadowPool {
     const isHttp = url.startsWith("http://") || url.startsWith("https://");
 
     let storage: StorageSnapshot = { localStorage: {}, sessionStorage: {} };
+    let formValues: FormValue[] = [];
     let cookies: CookieParam[] = [];
     if (isHttp) {
       const storageResponse = await this.client.send<{ result?: { value?: StorageSnapshot } }>(
@@ -118,6 +147,12 @@ export class ShadowPool {
         primarySessionId,
       );
       if (storageResponse.result?.value) storage = storageResponse.result.value;
+      const formResponse = await this.client.send<{ result?: { value?: FormValue[] } }>(
+        "Runtime.evaluate",
+        { expression: READ_FORM_VALUES, returnByValue: true },
+        primarySessionId,
+      );
+      if (formResponse.result?.value) formValues = formResponse.result.value;
 
       const cookieResponse = await this.client.send<{ cookies?: CookieParam[] }>(
         "Network.getCookies",
@@ -177,6 +212,15 @@ export class ShadowPool {
           await this.client.send("Page.reload", {}, sessionId);
           await waitForReady(this.client, sessionId, url);
         }
+      }
+
+      if (formValues.length > 0) {
+        const restoreFormExpr = `(${restoreFormValues.toString()})(${JSON.stringify(formValues)})`;
+        await this.client.send(
+          "Runtime.evaluate",
+          { expression: restoreFormExpr, returnByValue: true },
+          sessionId,
+        );
       }
 
       const tab: ShadowTab = { sessionId, targetId, browserContextId, url };
