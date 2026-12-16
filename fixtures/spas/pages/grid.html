@@ -22,7 +22,7 @@
       <button type="button" id="sort-price">Sort by Price</button>
       <button type="button" id="prev-page">Previous Page</button>
       <button type="button" id="next-page">Next Page</button>
-      <span id="page-label">Page 1 of 10</span>
+      <span id="page-label">Page 1 of 20</span>
     </section>
     <table aria-label="Products table">
       <thead>
@@ -50,7 +50,7 @@
     }
     let ordered = PRODUCTS.slice();
     let page = 0;
-    const PAGE_SIZE = 20;
+    const PAGE_SIZE = 10;
     const rowsEl = document.getElementById("rows");
     const pageLabel = document.getElementById("page-label");
     const detail = document.getElementById("grid-detail");
