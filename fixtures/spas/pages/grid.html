@@ -49,6 +49,7 @@
       PRODUCTS.push({ id: "p" + (i + 1), name, price });
     }
     let ordered = PRODUCTS.slice();
+    let sorted = false;
     let page = 0;
     const PAGE_SIZE = 10;
     const rowsEl = document.getElementById("rows");
@@ -65,7 +66,7 @@
         const rank = start + i + 1;
         return '<tr><td>' + rank + '</td><td>' + p.name + '</td><td>$' + p.price + '</td>' +
           '<td><button type="button" class="row-action" data-id="' + p.id + '" ' +
-          'aria-label="Open product details for ' + p.name + ' in catalog, rank ' + rank + '">View</button></td></tr>';
+          'aria-label="Open product details for ' + p.name + ' in catalog' + (sorted ? ' sorted' : '') + '">View</button></td></tr>';
       }).join("");
       pageLabel.textContent = "Page " + (page + 1) + " of " + totalPages;
       for (const btn of rowsEl.querySelectorAll(".row-action")) {
@@ -80,12 +81,14 @@
 
     document.getElementById("sort-name").addEventListener("click", () => {
       ordered = PRODUCTS.slice().sort((a, b) => a.name.localeCompare(b.name));
+      sorted = true;
       page = 0;
       render();
       document.getElementById("status").textContent = "Sorted by name";
     });
     document.getElementById("sort-price").addEventListener("click", () => {
       ordered = PRODUCTS.slice().sort((a, b) => a.price - b.price);
+      sorted = true;
       page = 0;
       render();
       document.getElementById("status").textContent = "Sorted by price";
