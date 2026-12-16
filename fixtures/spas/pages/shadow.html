@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shadow Settings SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0 24px 40px; color: #1b1f24; }
+    header, main { max-width: 900px; margin: 0 auto; }
+    iframe { width: 320px; height: 140px; border: 1px solid #ccc; border-radius: 8px; display: block; margin: 12px 0; }
+    button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    section { margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <header><h1>Shadow Settings</h1></header>
+  <main>
+    <section aria-label="Telemetry preferences">
+      <settings-card></settings-card>
+    </section>
+    <section aria-label="Embedded settings frame">
+      <iframe id="same-origin-frame" src="/shadow-frame" title="Settings Frame"></iframe>
+    </section>
+    <section aria-label="Partner widget">
+      <iframe id="cross-origin-frame" src="http://localhost:{{PORT}}/shadow-cross" title="Partner Widget"></iframe>
+    </section>
+    <button type="button" id="save-prefs">Save Preferences</button>
+    <p id="status" aria-live="polite">Ready</p>
+  </main>
+  <script>
+    class AdvancedPanel extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: "open" });
+        root.innerHTML = '<div><h3>Advanced</h3><button type="button" id="rotate">Rotate Keys</button></div>';
+        root.getElementById("rotate").addEventListener("click", () => {
+          document.getElementById("status").textContent = "Keys rotated";
+        });
+      }
+    }
+    customElements.define("advanced-panel", AdvancedPanel);
+    class SettingsCard extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: "open" });
+        root.innerHTML = '<div><h2>Telemetry</h2><button type="button" id="enable">Enable Telemetry</button><advanced-panel></advanced-panel></div>';
+        root.getElementById("enable").addEventListener("click", () => {
+          document.getElementById("status").textContent = "Telemetry enabled";
+        });
+      }
+    }
+    customElements.define("settings-card", SettingsCard);
+    document.getElementById("save-prefs").addEventListener("click", () => {
+      document.getElementById("status").textContent = "Preferences saved";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shop SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0 24px 40px; color: #1b1f24; }
+    header, nav, main { max-width: 1000px; margin: 0 auto; }
+    header { display: flex; gap: 20px; align-items: center; }
+    nav { display: flex; gap: 12px; padding: 8px 0; }
+    section { margin: 16px 0; }
+    button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    #products { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px; }
+    #product-panel { border: 2px solid #2563eb; border-radius: 8px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Shop</h1>
+    <nav aria-label="Main">
+      <a href="/shop" aria-current="page">Catalog</a>
+      <a href="/shop#deals">Deals</a>
+      <a href="/shop#cart">Cart</a>
+    </nav>
+  </header>
+  <main>
+    <section aria-label="Search and filters">
+      <label for="search">Search products</label>
+      <input id="search" type="search" placeholder="Search products">
+      <button type="button" id="apply-search">Apply Search</button>
+      <button type="button" data-category="electronics">Filter: Electronics</button>
+      <button type="button" data-category="books">Filter: Books</button>
+      <button type="button" data-category="home">Filter: Home</button>
+      <button type="button" id="all-products">All Products</button>
+    </section>
+    <p id="result-count" aria-live="polite">12 products</p>
+    <section id="products" aria-label="Product results"></section>
+    <section id="product-panel" aria-label="Product detail" hidden>
+      <h2 id="product-title"></h2>
+      <p id="product-desc"></p>
+      <button type="button" id="add-to-cart">Add to Cart</button>
+      <button type="button" id="back-results">Back to Results</button>
+    </section>
+    <nav aria-label="Pagination">
+      <button type="button" id="prev-page">Previous</button>
+      <button type="button" id="next-page">Next</button>
+    </nav>
+    <form id="checkout-form">
+      <button type="submit" id="checkout">Checkout</button>
+    </form>
+    <p id="status" aria-live="polite">Ready</p>
+  </main>
+  <script>
+    const PRODUCTS = [
+      { id: "alpha", name: "Alpha", category: "electronics", price: 199, desc: "Alpha noise-cancelling headphones." },
+      { id: "epsilon", name: "Epsilon", category: "books", price: 24, desc: "Epsilon systems engineering handbook." },
+      { id: "iota", name: "Iota", category: "home", price: 49, desc: "Iota smart desk lamp." },
+      { id: "beta", name: "Beta", category: "electronics", price: 129, desc: "Beta mechanical keyboard." },
+      { id: "zeta", name: "Zeta", category: "books", price: 18, desc: "Zeta distributed systems notes." },
+      { id: "kappa", name: "Kappa", category: "home", price: 79, desc: "Kappa pour-over kettle." },
+      { id: "gamma", name: "Gamma", category: "electronics", price: 349, desc: "Gamma 4K monitor." },
+      { id: "eta", name: "Eta", category: "books", price: 32, desc: "Eta compilers field guide." },
+      { id: "lambda", name: "Lambda", category: "home", price: 59, desc: "Lambda linen throw." },
+      { id: "delta", name: "Delta", category: "electronics", price: 89, desc: "Delta wireless mouse." },
+      { id: "theta", name: "Theta", category: "books", price: 27, desc: "Theta browser internals." },
+      { id: "mu", name: "Mu", category: "home", price: 39, desc: "Mu ceramic planter set." }
+    ];
+    const PAGE_SIZE = 4;
+    const state = { category: "all", query: "", page: 0 };
+    const productsEl = document.getElementById("products");
+    const countEl = document.getElementById("result-count");
+    const panel = document.getElementById("product-panel");
+    const statusEl = document.getElementById("status");
+
+    function filtered() {
+      const q = state.query.trim().toLowerCase();
+      return PRODUCTS.filter((p) =>
+        (state.category === "all" || p.category === state.category) &&
+        (q === "" || p.name.toLowerCase().includes(q))
+      );
+    }
+
+    function render() {
+      const items = filtered();
+      const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+      if (state.page >= pages) state.page = pages - 1;
+      if (state.page < 0) state.page = 0;
+      const visible = items.slice(state.page * PAGE_SIZE, state.page * PAGE_SIZE + PAGE_SIZE);
+      productsEl.innerHTML = visible.map((p) =>
+        '<article class="card" data-category="' + p.category + '">' +
+        '<h3>' + p.name + '</h3><p>$' + p.price + '</p>' +
+        '<button type="button" class="view-product" data-id="' + p.id + '">View ' + p.name + '</button>' +
+        '</article>'
+      ).join("");
+      countEl.textContent = items.length + " products";
+      for (const btn of productsEl.querySelectorAll(".view-product")) {
+        btn.addEventListener("click", () => showProduct(btn.dataset.id));
+      }
+    }
+
+    function showProduct(id) {
+      const p = PRODUCTS.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById("product-title").textContent = p.name;
+      document.getElementById("product-desc").textContent = p.desc;
+      panel.hidden = false;
+      statusEl.textContent = "Viewing " + p.name;
+    }
+
+    document.getElementById("apply-search").addEventListener("click", () => {
+      state.query = document.getElementById("search").value;
+      state.page = 0;
+      render();
+    });
+    for (const btn of document.querySelectorAll("[data-category]")) {
+      btn.addEventListener("click", () => {
+        state.category = btn.dataset.category;
+        state.page = 0;
+        render();
+      });
+    }
+    document.getElementById("all-products").addEventListener("click", () => {
+      state.category = "all";
+      state.query = "";
+      state.page = 0;
+      document.getElementById("search").value = "";
+      render();
+    });
+    document.getElementById("prev-page").addEventListener("click", () => { state.page--; render(); });
+    document.getElementById("next-page").addEventListener("click", () => { state.page++; render(); });
+    document.getElementById("add-to-cart").addEventListener("click", () => {
+      statusEl.textContent = "Added " + document.getElementById("product-title").textContent + " to cart";
+    });
+    document.getElementById("back-results").addEventListener("click", () => { panel.hidden = true; });
+    document.getElementById("checkout-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ items: 1 })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusEl.textContent = "Order placed";
+      } catch (err) {
+        statusEl.textContent = "Checkout failed";
+      }
+    });
+    render();
+  </script>
+</body>
+</html>

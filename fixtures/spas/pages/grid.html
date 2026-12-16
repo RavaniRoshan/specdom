@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data Grid SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0 24px 40px; color: #1b1f24; }
+    header, main, footer { max-width: 1000px; margin: 0 auto; }
+    button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+    #grid-detail { border: 2px solid #2563eb; border-radius: 8px; padding: 12px; margin-top: 12px; }
+    footer { margin-top: 48px; padding: 24px 0; border-top: 1px solid #eee; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header><h1>Data Grid</h1></header>
+  <main>
+    <section aria-label="Grid controls">
+      <button type="button" id="sort-name">Sort by Name</button>
+      <button type="button" id="sort-price">Sort by Price</button>
+      <button type="button" id="prev-page">Previous Page</button>
+      <button type="button" id="next-page">Next Page</button>
+      <span id="page-label">Page 1 of 10</span>
+    </section>
+    <table aria-label="Products table">
+      <thead>
+        <tr><th>Rank</th><th>Name</th><th>Price</th><th>Action</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <section id="grid-detail" aria-label="Product detail" hidden>
+      <p id="grid-detail-text"></p>
+      <button type="button" id="close-detail">Close Details</button>
+    </section>
+    <p id="status" aria-live="polite">Ready</p>
+  </main>
+  <footer>
+    <button type="button" id="temporary">Temporary Action</button>
+  </footer>
+  <script>
+    const NAMES = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu"];
+    const BASE_PRICE = [50, 10, 90, 20, 70, 30, 80, 40, 60, 100, 110, 120];
+    const PRODUCTS = [];
+    for (let i = 0; i < 200; i++) {
+      const name = i < NAMES.length ? NAMES[i] : "Item " + String(i + 1).padStart(3, "0");
+      const price = i < BASE_PRICE.length ? BASE_PRICE[i] : 200 + i * 3;
+      PRODUCTS.push({ id: "p" + (i + 1), name, price });
+    }
+    let ordered = PRODUCTS.slice();
+    let page = 0;
+    const PAGE_SIZE = 20;
+    const rowsEl = document.getElementById("rows");
+    const pageLabel = document.getElementById("page-label");
+    const detail = document.getElementById("grid-detail");
+
+    function render() {
+      const totalPages = Math.ceil(ordered.length / PAGE_SIZE);
+      if (page >= totalPages) page = totalPages - 1;
+      if (page < 0) page = 0;
+      const start = page * PAGE_SIZE;
+      const visible = ordered.slice(start, start + PAGE_SIZE);
+      rowsEl.innerHTML = visible.map((p, i) => {
+        const rank = start + i + 1;
+        return '<tr><td>' + rank + '</td><td>' + p.name + '</td><td>$' + p.price + '</td>' +
+          '<td><button type="button" class="row-action" data-id="' + p.id + '" ' +
+          'aria-label="Open product details for ' + p.name + ' in catalog, rank ' + rank + '">View</button></td></tr>';
+      }).join("");
+      pageLabel.textContent = "Page " + (page + 1) + " of " + totalPages;
+      for (const btn of rowsEl.querySelectorAll(".row-action")) {
+        btn.addEventListener("click", () => {
+          const product = PRODUCTS.find((x) => x.id === btn.dataset.id);
+          document.getElementById("grid-detail-text").textContent = product.name + " details";
+          detail.hidden = false;
+          document.getElementById("status").textContent = "Opened " + product.name;
+        });
+      }
+    }
+
+    document.getElementById("sort-name").addEventListener("click", () => {
+      ordered = PRODUCTS.slice().sort((a, b) => a.name.localeCompare(b.name));
+      page = 0;
+      render();
+      document.getElementById("status").textContent = "Sorted by name";
+    });
+    document.getElementById("sort-price").addEventListener("click", () => {
+      ordered = PRODUCTS.slice().sort((a, b) => a.price - b.price);
+      page = 0;
+      render();
+      document.getElementById("status").textContent = "Sorted by price";
+    });
+    document.getElementById("prev-page").addEventListener("click", () => { page--; render(); });
+    document.getElementById("next-page").addEventListener("click", () => { page++; render(); });
+    document.getElementById("close-detail").addEventListener("click", () => { detail.hidden = true; });
+    document.getElementById("temporary").addEventListener("click", () => {
+      document.getElementById("status").textContent = "Temporary action ran";
+    });
+    render();
+  </script>
+</body>
+</html>

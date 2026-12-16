@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Settings Frame</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 12px; }
+    button, input { padding: 6px 10px; margin: 4px 0; display: block; }
+  </style>
+</head>
+<body>
+  <button type="button" id="frame-action">Frame Action</button>
+  <input aria-label="Frame Note" type="text" placeholder="Frame note">
+  <p id="frame-status" aria-live="polite">Frame ready</p>
+  <script>
+    document.getElementById("frame-action").addEventListener("click", () => {
+      document.getElementById("frame-status").textContent = "Frame action done";
+    });
+  </script>
+</body>
+</html>

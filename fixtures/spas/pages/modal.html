@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Modal Wizard SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0 24px 40px; color: #1b1f24; }
+    header, main { max-width: 900px; margin: 0 auto; }
+    main { position: relative; min-height: 480px; }
+    button, input { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    #open-wizard { margin-top: 24px; }
+    #background-action { position: absolute; left: 40px; top: 260px; }
+    #background-secondary { position: absolute; right: 40px; top: 260px; }
+    #overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; }
+    #overlay[hidden] { display: none; }
+    #wizard { width: 420px; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header><h1>Modal Wizard</h1></header>
+  <main>
+    <p>Background workspace content.</p>
+    <button type="button" id="open-wizard">Open Wizard</button>
+    <button type="button" id="background-action">Background Action</button>
+    <button type="button" id="background-secondary">Background Secondary</button>
+    <p id="status" aria-live="polite">Ready</p>
+  </main>
+  <div id="overlay" hidden>
+    <div id="wizard" role="dialog" aria-modal="true" aria-label="Setup Wizard">
+      <h2>Setup Wizard</h2>
+      <p id="wizard-step">Step 1 of 3</p>
+      <label for="workspace-name">Workspace name</label>
+      <input id="workspace-name" type="text" placeholder="Workspace name">
+      <div id="step-one-actions">
+        <button type="button" id="next-step">Next Step</button>
+        <button type="button" id="close-wizard">Close Wizard</button>
+      </div>
+      <form id="confirm-form" hidden>
+        <button type="submit" id="confirm-plan">Confirm Plan</button>
+        <button type="button" id="back-step">Back</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    const overlay = document.getElementById("overlay");
+    const stepEl = document.getElementById("wizard-step");
+    const stepOne = document.getElementById("step-one-actions");
+    const confirmForm = document.getElementById("confirm-form");
+    const statusEl = document.getElementById("status");
+
+    document.getElementById("open-wizard").addEventListener("click", () => {
+      overlay.hidden = false;
+      statusEl.textContent = "Wizard open";
+    });
+    document.getElementById("close-wizard").addEventListener("click", () => {
+      overlay.hidden = true;
+      statusEl.textContent = "Wizard closed";
+    });
+    document.getElementById("next-step").addEventListener("click", () => {
+      stepEl.textContent = "Step 2 of 3";
+      stepOne.hidden = true;
+      confirmForm.hidden = false;
+    });
+    document.getElementById("back-step").addEventListener("click", () => {
+      stepEl.textContent = "Step 1 of 3";
+      stepOne.hidden = false;
+      confirmForm.hidden = true;
+    });
+    document.getElementById("confirm-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch("/api/order", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        overlay.hidden = true;
+        statusEl.textContent = "Setup complete";
+      } catch (err) {
+        statusEl.textContent = "Setup failed";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ticker Dashboard SPA</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0 24px 40px; color: #1b1f24; }
+    header, main { max-width: 900px; margin: 0 auto; }
+    nav { display: flex; gap: 8px; margin: 12px 0; }
+    button { padding: 8px 12px; margin: 4px; cursor: pointer; }
+    [role="tab"][aria-selected="true"] { background: #2563eb; color: white; }
+    .ticker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-family: monospace; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
+    .blink { opacity: 1; }
+    .blink.on { opacity: 0.2; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header><h1>Ticker Dashboard</h1></header>
+  <main>
+    <nav aria-label="Views" role="tablist">
+      <button type="button" role="tab" id="tab-overview" aria-selected="true" data-tab="overview">Overview</button>
+      <button type="button" role="tab" id="tab-markets" aria-selected="false" data-tab="markets">Markets</button>
+      <button type="button" role="tab" id="tab-alerts" aria-selected="false" data-tab="alerts">Alerts</button>
+    </nav>
+    <section id="panel-overview" aria-label="Overview panel">
+      <div class="ticker" aria-live="off">
+        <span id="btc">BTC 100.00</span>
+        <span id="eth">ETH 50.00</span>
+        <span id="sol">SOL 10.00</span>
+      </div>
+    </section>
+    <section id="panel-markets" aria-label="Markets panel" hidden>
+      <div class="ticker" aria-live="off">
+        <span id="spx">SPX 5000.00</span>
+        <span id="ndx">NDX 18000.00</span>
+        <span id="dji">DJI 39000.00</span>
+      </div>
+    </section>
+    <section id="panel-alerts" aria-label="Alerts panel" hidden>
+      <p>No active alerts.</p>
+    </section>
+    <button type="button" id="refresh">Refresh Feed</button>
+    <button type="button" id="export">Export CSV</button>
+    <span class="blink" id="cursor" aria-hidden="true">|</span>
+    <p id="status" aria-live="polite">Ready</p>
+  </main>
+  <script>
+    let tick = 0;
+    setInterval(() => {
+      tick += 1;
+      const v = (100 + (tick % 37) * 0.13).toFixed(2);
+      document.getElementById("btc").textContent = "BTC " + v;
+      document.getElementById("eth").textContent = "ETH " + (50 + (tick % 23) * 0.07).toFixed(2);
+      document.getElementById("sol").textContent = "SOL " + (10 + (tick % 11) * 0.03).toFixed(2);
+      document.getElementById("spx").textContent = "SPX " + (5000 + (tick % 31)).toFixed(2);
+      document.getElementById("ndx").textContent = "NDX " + (18000 + (tick % 17)).toFixed(2);
+      document.getElementById("dji").textContent = "DJI " + (39000 + (tick % 13)).toFixed(2);
+    }, 50);
+    setInterval(() => {
+      document.getElementById("cursor").classList.toggle("on");
+    }, 100);
+
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => {
+        for (const t of tabs) {
+          const active = t === tab;
+          t.setAttribute("aria-selected", active ? "true" : "false");
+          document.getElementById("panel-" + t.dataset.tab).hidden = !active;
+        }
+        document.getElementById("status").textContent = "Viewing " + tab.textContent;
+      });
+    }
+    document.getElementById("refresh").addEventListener("click", () => {
+      document.getElementById("status").textContent = "Feed refreshed";
+    });
+    document.getElementById("export").addEventListener("click", () => {
+      document.getElementById("status").textContent = "CSV exported";
+    });
+  </script>
+</body>
+</html>
