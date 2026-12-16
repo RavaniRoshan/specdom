@@ -228,9 +228,12 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
 .agent:nth-child(2) { color: #8ec7de; }
 .agent:nth-child(3) { color: #9ad1a0; }
 
+.hero {
+  padding-bottom: 72px;
+}
 .hero-edge {
   position: absolute;
-  top: 603px;
+  bottom: 0;
   left: 0;
   width: 100%;
   height: 40px;
@@ -279,15 +282,13 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   color: #8c8c8c;
 }
 
-/* Proof gallery */
+/* Proof gallery: 2 wide cards on top, 4 small cards below (4-column grid) */
 .proof-section { padding-top: 140px; }
 .proof-gallery {
   margin-top: 64px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 1.05fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  aspect-ratio: 6 / 5.2;
 }
 .proof-card {
   position: relative;
@@ -297,22 +298,6 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   background: #181818;
   display: flex;
   flex-direction: column;
-}
-.proof-card-wide { grid-column: span 3; grid-row: span 2; }
-.proof-card:not(.proof-card-wide) { grid-column: span 1; grid-row: span 2; }
-/* make the 4 small cards sit as 2x2 on the right side by using span 1 in 6-col? Easier: explicit layout */
-.proof-gallery {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: auto;
-  aspect-ratio: auto;
-}
-.proof-card-wide { grid-column: span 3; min-height: 340px; }
-.proof-card:not(.proof-card-wide) { grid-column: span 1; min-height: 260px; grid-row: span 1; }
-/* Fix: 2 wide cards top row (3+3), 4 small cards bottom row (1.5 each not possible in 6) -> use 12? no. Simpler: */
-.proof-gallery {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
 }
 .proof-card-wide { grid-column: span 2; min-height: 340px; }
 .proof-card:not(.proof-card-wide) { grid-column: span 1; min-height: 240px; }
@@ -789,12 +774,15 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   transition: color .25s;
 }
 .text-link:hover { color: #dfdfdf; }
-.quickstart-code { display: flex; flex-direction: column; gap: 16px; }
+.quickstart-grid > * { min-width: 0; }
+.quickstart-code { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .code-card {
   background: #181818;
   border: 1px solid #343434;
   border-radius: 4px;
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
 }
 .code-card-bar {
   display: flex;
@@ -824,6 +812,7 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   margin: 0;
   padding: 20px 18px;
   overflow-x: auto;
+  max-width: 100%;
   font-size: 13px;
   line-height: 1.9;
   color: #d2d2d2;
@@ -885,7 +874,7 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
 .site-footer {
   position: relative;
   overflow: hidden;
-  padding: 0 40px 192px;
+  padding: 0 40px clamp(120px, calc(23.6vw + 48px), 400px);
   margin-top: 20px;
 }
 .footer-content {
@@ -1038,7 +1027,7 @@ a:focus-visible, button:focus-visible {
   .close-frame { padding: 72px 20px; }
   .footer-content { flex-direction: column; gap: 40px; }
   .footer-columns { flex-direction: column; gap: 30px; justify-content: flex-start; }
-  .site-footer { padding: 40px 24px 160px; }
+  .site-footer { padding: 40px 24px clamp(110px, calc(23.6vw + 40px), 400px); }
 }
 @media (max-width: 700px) {
   .promo { height: 62px; padding: 5px 16px; }
@@ -1052,7 +1041,7 @@ a:focus-visible, button:focus-visible {
   .lede { font-size: 16px; line-height: 1.45; margin: 20px auto; max-width: 340px; }
   .cta-row { gap: 18px; margin-top: 34px; }
   .with-note { width: 100%; justify-content: center; }
-  .hero-edge { top: 585px; }
+  .hero { padding-bottom: 56px; }
   .proof-gallery { grid-template-columns: 1fr; gap: 4px; }
   .proof-card-wide, .proof-card:not(.proof-card-wide) { grid-column: span 1; min-height: 0; }
   .proof-card-wide { min-height: 280px; }
@@ -1077,4 +1066,45 @@ a:focus-visible, button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
+}
+
+/* Mobile benchmark table: stack rows into labeled cards */
+@media (max-width: 720px) {
+  .bench-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .bench-table { min-width: 0; display: block; }
+  .bench-table thead { display: none; }
+  .bench-table tbody { display: flex; flex-direction: column; gap: 8px; }
+  .bench-table tr {
+    display: block;
+    padding: 14px 16px;
+    border: 1px solid #343434;
+    background: #181818;
+    border-radius: 4px;
+  }
+  .bench-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 7px 0;
+    border-bottom: 1px solid #242424;
+    font-size: 13px;
+  }
+  .bench-table td:last-child { border-bottom: 0; }
+  .bench-table td::before {
+    color: #6f6f6f;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .bench-table td:nth-child(1)::before { content: "Mode"; }
+  .bench-table td:nth-child(2)::before { content: "Completion"; }
+  .bench-table td:nth-child(3)::before { content: "Tokens / step"; }
+  .bench-table td:nth-child(4)::before { content: "p50"; }
+  .bench-table td:nth-child(5)::before { content: "p95"; }
+  .bench-table td:nth-child(6)::before { content: "Leaked"; }
+  .bench-table .row-featured td { background: transparent; }
+  .bench-table .row-featured { border-color: rgba(182, 255, 61, 0.3); background: #191d17; }
+  .bench-footnote { padding: 14px 0; border: 0; background: transparent; }
 }
