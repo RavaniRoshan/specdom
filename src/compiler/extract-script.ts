@@ -359,4 +359,4 @@ function collectPage(): ExtractResult {
   return { url: location.href, title: document.title, elements };
 }
 
-export const EXTRACT_SCRIPT = `(${collectPage.toString()})()`;
+export const EXTRACT_SCRIPT = `(() => { const __name = (fn) => fn; return (${collectPage.toString()})(); })()`;

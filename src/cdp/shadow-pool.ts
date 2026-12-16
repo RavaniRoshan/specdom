@@ -99,7 +99,7 @@ async function waitForReady(
     } catch {
       // Execution context is swapped mid-navigation; poll again.
     }
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(`Shadow target did not reach ready state${url ? ` for ${url}` : ""}`);
 }
@@ -141,24 +141,25 @@ export class ShadowPool {
     let formValues: FormValue[] = [];
     let cookies: CookieParam[] = [];
     if (isHttp) {
-      const storageResponse = await this.client.send<{ result?: { value?: StorageSnapshot } }>(
-        "Runtime.evaluate",
-        { expression: READ_STORAGE, returnByValue: true },
-        primarySessionId,
-      );
+      const [storageResponse, formResponse, cookieResponse] = await Promise.all([
+        this.client.send<{ result?: { value?: StorageSnapshot } }>(
+          "Runtime.evaluate",
+          { expression: READ_STORAGE, returnByValue: true },
+          primarySessionId,
+        ),
+        this.client.send<{ result?: { value?: FormValue[] } }>(
+          "Runtime.evaluate",
+          { expression: READ_FORM_VALUES, returnByValue: true },
+          primarySessionId,
+        ),
+        this.client.send<{ cookies?: CookieParam[] }>(
+          "Network.getCookies",
+          { urls: [url] },
+          primarySessionId,
+        ),
+      ]);
       if (storageResponse.result?.value) storage = storageResponse.result.value;
-      const formResponse = await this.client.send<{ result?: { value?: FormValue[] } }>(
-        "Runtime.evaluate",
-        { expression: READ_FORM_VALUES, returnByValue: true },
-        primarySessionId,
-      );
       if (formResponse.result?.value) formValues = formResponse.result.value;
-
-      const cookieResponse = await this.client.send<{ cookies?: CookieParam[] }>(
-        "Network.getCookies",
-        { urls: [url] },
-        primarySessionId,
-      );
       cookies = (cookieResponse.cookies ?? []).map((cookie) => {
         const mapped: CookieParam = {
           name: cookie.name,
@@ -189,10 +190,6 @@ export class ShadowPool {
         targetId,
         flatten: true,
       });
-      await this.client.send("Page.enable", {}, sessionId);
-      await this.client.send("Runtime.enable", {}, sessionId);
-      await this.client.send("Network.enable", {}, sessionId);
-
       if (isHttp) {
         if (cookies.length > 0) {
           await this.client.send("Network.setCookies", { cookies }, sessionId);
@@ -203,7 +200,7 @@ export class ShadowPool {
         const storageKeys =
           Object.keys(storage.localStorage).length + Object.keys(storage.sessionStorage).length;
         if (storageKeys > 0) {
-          const restoreExpr = `(${restoreStorage.toString()})(${JSON.stringify(storage.localStorage)}, ${JSON.stringify(storage.sessionStorage)})`;
+          const restoreExpr = `(() => { const __name = (fn) => fn; return (${restoreStorage.toString()})(${JSON.stringify(storage.localStorage)}, ${JSON.stringify(storage.sessionStorage)}); })()`;
           await this.client.send(
             "Runtime.evaluate",
             { expression: restoreExpr, returnByValue: true },
@@ -214,8 +211,11 @@ export class ShadowPool {
         }
       }
 
-      if (formValues.length > 0) {
-        const restoreFormExpr = `(${restoreFormValues.toString()})(${JSON.stringify(formValues)})`;
+      const hasFormState = formValues.some(
+        (entry) => entry.value !== "" || entry.checked,
+      );
+      if (hasFormState) {
+        const restoreFormExpr = `(() => { const __name = (fn) => fn; return (${restoreFormValues.toString()})(${JSON.stringify(formValues)}); })()`;
         await this.client.send(
           "Runtime.evaluate",
           { expression: restoreFormExpr, returnByValue: true },

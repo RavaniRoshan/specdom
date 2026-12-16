@@ -254,7 +254,7 @@ async function clickAt(
 ): Promise<void> {
   let [x, y] = center(node.bbox);
   try {
-    const expression = `(${ensureTargetPoint.toString()})(${JSON.stringify(node.name)}, ${JSON.stringify(node.role)}, ${x}, ${y})`;
+    const expression = `(() => { const __name = (fn) => fn; return (${ensureTargetPoint.toString()})(${JSON.stringify(node.name)}, ${JSON.stringify(node.role)}, ${x}, ${y}); })()`;
     const response = await client.send<{
       result?: { value?: { x?: number; y?: number; scrolled?: boolean } };
     }>("Runtime.evaluate", { expression, returnByValue: true }, sessionId);
@@ -467,7 +467,7 @@ export async function executeAction(
   } else {
     await clickAt(client, sessionId, node);
     const [x, y] = center(node.bbox);
-    const expression = `(${setSelectAtPoint.toString()})(${x}, ${y}, ${JSON.stringify(action.value)})`;
+    const expression = `(() => { const __name = (fn) => fn; return (${setSelectAtPoint.toString()})(${x}, ${y}, ${JSON.stringify(action.value)}); })()`;
     const response = await client.send<{ result?: { value?: boolean } }>(
       "Runtime.evaluate",
       { expression, returnByValue: true },

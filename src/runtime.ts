@@ -29,6 +29,12 @@ export interface SpecDOMRuntimeOptions {
   poolMaxSize?: number;
   maxEntries?: number;
   drafter?: DrafterLike;
+  disableSpeculation?: boolean;
+}
+
+export interface AccessibilityPromptResult {
+  prompt: string;
+  promptTokensEst: number;
 }
 
 export interface RuntimeStepResult {
@@ -80,9 +86,12 @@ export class SpecDOMRuntime {
   private turnIndex = 0;
   private promptLog = "";
   private pendingSync: Promise<void> | null = null;
+  private readonly disableSpeculation: boolean;
+  private readonly knownNodes = new Map<string, AffordanceGraph["nodes"][number]>();
 
   constructor(opts: SpecDOMRuntimeOptions = {}) {
     this.opts = opts;
+    this.disableSpeculation = opts.disableSpeculation ?? false;
   }
 
   async start(): Promise<void> {
@@ -100,8 +109,10 @@ export class SpecDOMRuntime {
       new DeterministicDrafter({ dbPath: this.opts.dbPath ?? ":memory:" });
     this.drafter = drafter;
 
-    const engineOpts: ConstructorParameters<typeof SpeculationEngine>[1] = { drafter };
-    if (this.opts.maxPredictions !== undefined) engineOpts.maxPredictions = this.opts.maxPredictions;
+    const engineOpts: ConstructorParameters<typeof SpeculationEngine>[1] = {
+      drafter,
+      maxPredictions: this.opts.maxPredictions ?? 1,
+    };
     if (this.opts.poolMaxSize !== undefined) engineOpts.poolMaxSize = this.opts.poolMaxSize;
     if (this.opts.maxEntries !== undefined) engineOpts.maxEntries = this.opts.maxEntries;
     this.engine = new SpeculationEngine(browser.client, engineOpts);
@@ -120,6 +131,7 @@ export class SpecDOMRuntime {
     const prompt = serializeDiffForPrompt(diff, turnIndex);
     const promptLogUpdate = this.appendPrompt(prompt);
     this.lastGraph = graph;
+    this.rememberGraph(graph);
     const result: RuntimeObserveResult = {
       graph,
       diff,
@@ -128,8 +140,72 @@ export class SpecDOMRuntime {
       promptTokensEst: estimateTokens(prompt),
       kvPrefixPreserved: promptLogUpdate.kvPrefixPreserved,
     };
-    this.triggerPrefetch(graph, this.history.slice());
+    if (!this.disableSpeculation) {
+      this.triggerPrefetch(graph, this.history.slice());
+    }
     return result;
+  }
+
+  async evaluate<T = unknown>(expression: string): Promise<T> {
+    this.ensureStarted();
+    const client = this.requireClient();
+    const sessionId = this.requireSessionId();
+    const response = await client.send<{
+      result?: { value?: T };
+      exceptionDetails?: unknown;
+    }>(
+      "Runtime.evaluate",
+      { expression, returnByValue: true, awaitPromise: true },
+      sessionId,
+    );
+    if (response.exceptionDetails !== undefined) {
+      throw new Error(`Page evaluation failed: ${JSON.stringify(response.exceptionDetails)}`);
+    }
+    return response.result?.value as T;
+  }
+
+  async captureAccessibilityPrompt(): Promise<AccessibilityPromptResult> {
+    this.ensureStarted();
+    const client = this.requireClient();
+    const sessionId = this.requireSessionId();
+    interface AXNode {
+      ignored?: boolean;
+      role?: { value?: string };
+      name?: { value?: string };
+      value?: { value?: unknown };
+      properties?: Array<{ name?: string; value?: { value?: unknown } }>;
+    }
+    const ax = await client.send<{ nodes?: AXNode[] }>(
+      "Accessibility.getFullAXTree",
+      {},
+      sessionId,
+    );
+    const lines: string[] = [];
+    for (const node of ax.nodes ?? []) {
+      if (node.ignored) continue;
+      const role = node.role?.value ?? "";
+      const name = node.name?.value ?? "";
+      if (role === "" && name === "") continue;
+      let line = `${role} ${JSON.stringify(name)}`;
+      const value = node.value?.value;
+      if (value !== undefined && value !== null && value !== "") {
+        line += ` value=${JSON.stringify(String(value))}`;
+      }
+      if (Array.isArray(node.properties) && node.properties.length > 0) {
+        const props = node.properties
+          .map((prop) => {
+            const key = prop.name ?? "";
+            const propValue = prop.value?.value;
+            if (key === "" || propValue === undefined) return "";
+            return `${key}=${JSON.stringify(propValue)}`;
+          })
+          .filter((entry) => entry !== "");
+        if (props.length > 0) line += ` ${props.join(" ")}`;
+      }
+      lines.push(line);
+    }
+    const prompt = lines.join("\n");
+    return { prompt, promptTokensEst: estimateTokens(prompt) };
   }
 
   async act(action: AgentAction): Promise<RuntimeStepResult> {
@@ -157,22 +233,43 @@ export class SpecDOMRuntime {
       isTargeted && prevGraph
         ? prevGraph.nodes.find((n) => n.sid === action.sid)
         : undefined;
-    const isMutating = targetNode?.risk === "mutating";
+    const rememberedNode =
+      isTargeted && prevGraph && !targetNode ? this.knownNodes.get(action.sid) : undefined;
+    const effectiveNode = targetNode ?? rememberedNode;
+    const isMutating = effectiveNode?.risk === "mutating";
     const denylisted =
       isTargeted && prevGraph !== null
         ? engine.isDenylisted(prevGraph.route, action.sid)
         : false;
+    let execPrev: AffordanceGraph | null = prevGraph;
+    if (rememberedNode && prevGraph) {
+      execPrev = { ...prevGraph, nodes: [...prevGraph.nodes, rememberedNode] };
+    }
+    const finalizeDiff = (raw: AffordanceDiff, next: AffordanceGraph): AffordanceDiff => {
+      if (rememberedNode && prevGraph) {
+        return computeAffordanceDiff(prevGraph, next);
+      }
+      return raw;
+    };
 
-    if (isMutating || denylisted) {
-      speculationStatus = "skipped_mutating";
-      await engine.abortAll();
-      const result = await executeAction(client, sessionId, action, prevGraph);
+    if (this.disableSpeculation) {
+      speculationStatus = "disabled";
+      const result = await executeAction(client, sessionId, action, execPrev);
       graph = result.graph;
-      diff = result.diff;
+      diff = finalizeDiff(result.diff, graph);
       reboundTier = result.reboundTier;
       settledMs = result.settledMs;
       latencyMs = Date.now() - startedAt;
-    } else if (isTargeted && prevGraph !== null) {
+    } else if (isMutating || denylisted) {
+      speculationStatus = "skipped_mutating";
+      await engine.abortAll();
+      const result = await executeAction(client, sessionId, action, execPrev);
+      graph = result.graph;
+      diff = finalizeDiff(result.diff, graph);
+      reboundTier = result.reboundTier;
+      settledMs = result.settledMs;
+      latencyMs = Date.now() - startedAt;
+    } else if (isTargeted && prevGraph !== null && !rememberedNode) {
       const cached = await engine.tryConsume(prevGraph.stateHash, action);
       if (cached) {
         speculationStatus = "hit";
@@ -184,20 +281,31 @@ export class SpecDOMRuntime {
         hitFastForward = { prevGraph, graph: cached.graph, stateHash: cached.stateHash };
       } else {
         speculationStatus = "miss";
-        const result = await executeAction(client, sessionId, action, prevGraph);
+        const result = await executeAction(client, sessionId, action, execPrev);
         graph = result.graph;
-        diff = result.diff;
+        diff = finalizeDiff(result.diff, graph);
         reboundTier = result.reboundTier;
         settledMs = result.settledMs;
         latencyMs = Date.now() - startedAt;
       }
+    } else if (isTargeted && prevGraph !== null) {
+      // Stale sid remembered from a previous graph: bypass the cache and let the
+      // rebinder resolve it against the fresh snapshot.
+      await engine.tryConsume(prevGraph.stateHash, action);
+      speculationStatus = "miss";
+      const result = await executeAction(client, sessionId, action, execPrev);
+      graph = result.graph;
+      diff = finalizeDiff(result.diff, graph);
+      reboundTier = result.reboundTier;
+      settledMs = result.settledMs;
+      latencyMs = Date.now() - startedAt;
     } else {
       if (action.type === "navigate") {
         await engine.abortAll();
       }
-      const result = await executeAction(client, sessionId, action, prevGraph);
+      const result = await executeAction(client, sessionId, action, execPrev);
       graph = result.graph;
-      diff = result.diff;
+      diff = finalizeDiff(result.diff, graph);
       reboundTier = result.reboundTier;
       settledMs = result.settledMs;
       latencyMs = Date.now() - startedAt;
@@ -208,6 +316,7 @@ export class SpecDOMRuntime {
     const prompt = serializeDiffForPrompt(diffWithTurn, turnIndex);
     const promptLogUpdate = this.appendPrompt(prompt);
     this.lastGraph = graph;
+    this.rememberGraph(graph);
     if (isTargeted) {
       this.recordTransition(prevGraph, previousHistorySig, action);
     }
@@ -230,9 +339,21 @@ export class SpecDOMRuntime {
 
     if (hitFastForward) {
       // Fast-forward the primary target in the background after returning the cached diff.
-      // Prefetch is triggered from the fast-forward completion callback.
-      this.scheduleFastForward(action, hitFastForward.prevGraph, hitFastForward.graph, hitFastForward.stateHash);
-    } else if (speculationStatus !== "skipped_mutating") {
+      // Click hits can start the next speculative wave immediately because click
+      // actions do not change form values that shadow hydration reads from primary.
+      const prefetchImmediately =
+        !this.disableSpeculation && action.type === "click";
+      if (prefetchImmediately) {
+        this.triggerPrefetch(graph, this.history.slice());
+      }
+      this.scheduleFastForward(
+        action,
+        hitFastForward.prevGraph,
+        hitFastForward.graph,
+        hitFastForward.stateHash,
+        !prefetchImmediately,
+      );
+    } else if (!this.disableSpeculation && speculationStatus !== "skipped_mutating") {
       this.triggerPrefetch(graph, this.history.slice());
     }
 
@@ -259,6 +380,10 @@ export class SpecDOMRuntime {
     };
   }
 
+  async waitForPrimarySync(): Promise<void> {
+    await this.awaitPendingSync();
+  }
+
   async waitForSpeculation(): Promise<void> {
     // Wait for any primary fast-forward, then drain speculative waves it spawned.
     for (let guard = 0; guard < 20; guard++) {
@@ -283,6 +408,7 @@ export class SpecDOMRuntime {
     this.history = [];
     this.turnIndex = 0;
     this.promptLog = "";
+    this.knownNodes.clear();
     return { ok: true, stats: this.getStats() };
   }
 
@@ -320,6 +446,7 @@ export class SpecDOMRuntime {
     prevGraph: AffordanceGraph,
     graph: AffordanceGraph,
     stateHash: string,
+    triggerPrefetchOnDone: boolean,
   ): void {
     const client = this.requireClient();
     const sessionId = this.requireSessionId();
@@ -339,7 +466,12 @@ export class SpecDOMRuntime {
         if (this.pendingSync === promise && this.lastGraph === targetGraph) {
           this.pendingSync = null;
         }
-        if (!this.closed && this.lastGraph === targetGraph && this.started) {
+        if (
+          triggerPrefetchOnDone &&
+          !this.closed &&
+          this.lastGraph === targetGraph &&
+          this.started
+        ) {
           this.triggerPrefetch(targetGraph, prefetchHistory);
         }
         syncResolve();
@@ -349,10 +481,22 @@ export class SpecDOMRuntime {
   }
 
   private triggerPrefetch(graph: AffordanceGraph, history: AgentAction[]): void {
-    if (!this.started || this.closed || !this.engine) return;
+    if (!this.started || this.closed || !this.engine || this.disableSpeculation) return;
     if (!this.primarySessionId) return;
     if (graph.nodes.length === 0) return;
     this.engine.prefetch(this.primarySessionId, graph, history);
+  }
+
+  private rememberGraph(graph: AffordanceGraph): void {
+    for (const node of graph.nodes) {
+      if (this.knownNodes.has(node.sid)) this.knownNodes.delete(node.sid);
+      this.knownNodes.set(node.sid, node);
+    }
+    while (this.knownNodes.size > 500) {
+      const oldest = this.knownNodes.keys().next().value as string | undefined;
+      if (oldest === undefined) break;
+      this.knownNodes.delete(oldest);
+    }
   }
 
   private recordTransition(

@@ -86,7 +86,9 @@ export class SpeculationEngine {
     this.misses++;
     this.abortCurrentWave();
     this.cache.clear();
-    await this.waitForIdle();
+    // Do not block the primary action on aborted speculative cleanup: the
+    // signal prevents aborted branches from committing cache entries, and
+    // cleanup releases their shadow tabs/listeners in the background.
     return null;
   }
 
@@ -195,10 +197,25 @@ export class SpeculationEngine {
         });
         attached = true;
 
-        const result = await executeAction(this.client, tab.sessionId, action, graph);
+        let onAbort: (() => void) | null = null;
+        const abortPromise = new Promise<null>((resolve) => {
+          onAbort = () => resolve(null);
+          if (signal.aborted) resolve(null);
+          else signal.addEventListener("abort", onAbort, { once: true });
+        });
+        let result: Awaited<ReturnType<typeof executeAction>> | null;
+        try {
+          result = await Promise.race([
+            executeAction(this.client, tab.sessionId, action, graph),
+            abortPromise,
+          ]);
+        } finally {
+          if (onAbort) signal.removeEventListener("abort", onAbort);
+        }
+        if (signal.aborted || result === null) continue;
+
         // Give async Fetch.failRequest callbacks a beat to report blocked mutations.
         await new Promise((resolve) => setTimeout(resolve, 20));
-
         if (signal.aborted || blocked) continue;
 
         const entry: SpeculationEntry = {

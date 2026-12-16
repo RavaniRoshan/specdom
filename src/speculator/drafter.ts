@@ -154,6 +154,19 @@ export class DeterministicDrafter implements ActionDrafter {
       if (!readOnlyByName.has(key)) readOnlyByName.set(key, node);
     }
 
+    const clickedSids = new Set<string>();
+    for (const action of history) {
+      if (action.type === "click") clickedSids.add(action.sid);
+    }
+    let lastClickedNode: AffordanceNode | undefined;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const action = history[i]!;
+      if (action.type === "click") {
+        lastClickedNode = nodesById.get(action.sid);
+        break;
+      }
+    }
+
     if (lastAction && (lastAction.type === "type" || lastAction.type === "select")) {
       const preferredNames = ["apply search", "apply filter", "search", "apply"];
       for (const name of preferredNames) {
@@ -173,13 +186,57 @@ export class DeterministicDrafter implements ActionDrafter {
       }
     }
 
+    // Tabbed views: prefer unselected tabs in cyclic order after the last tab click.
+    const tabNodes = readableNodes.filter((node) => node.role === "tab");
+    if (tabNodes.length > 0 && results.length < limit) {
+      const lastTabIndex =
+        lastClickedNode && lastClickedNode.role === "tab"
+          ? tabNodes.findIndex((node) => node.sid === lastClickedNode!.sid)
+          : -1;
+      const cyclic: AffordanceNode[] = [];
+      for (let offset = 1; offset <= tabNodes.length; offset++) {
+        const index = (lastTabIndex + offset + tabNodes.length) % tabNodes.length;
+        cyclic.push(tabNodes[index]!);
+      }
+      const orderedTabs = [
+        ...cyclic.filter((node) => node.state.selected !== true),
+        ...cyclic.filter((node) => node.state.selected === true),
+      ];
+      for (const tab of orderedTabs) {
+        pushAction({ type: "click", sid: tab.sid });
+        if (results.length >= limit) return results;
+      }
+    }
+
+    // Flow-specific follow-ups after opening product details panels.
+    if (lastClickedNode && results.length < limit) {
+      const clickedName = lastClickedNode.name;
+      if (/^(view\b|open product details)/i.test(clickedName)) {
+        const closeNames = ["close details", "back to results"];
+        for (const closeName of closeNames) {
+          const node = readOnlyByName.get(closeName);
+          if (node) {
+            pushAction({ type: "click", sid: node.sid });
+            if (results.length >= limit) return results;
+          }
+        }
+      }
+    }
+
     if (results.length < limit) {
       const priorityOf = (node: AffordanceNode): number => {
-        if (node.role === "button" && /^(apply\b|filter:|view\b|open\b)/i.test(node.name)) return 0;
-        if (node.role === "button") return 1;
-        if (node.role === "tab") return 2;
-        if (node.role === "link") return 3;
-        return 4;
+        if (node.role === "button" && /^filter:/i.test(node.name)) return 0;
+        if (
+          node.role === "button" &&
+          /^(view\b|open wizard|open product details)/i.test(node.name)
+        ) {
+          return 1;
+        }
+        if (node.role === "button" && /^apply\b/i.test(node.name)) return 2;
+        if (node.role === "button") return 3;
+        if (node.role === "tab") return 4;
+        if (node.role === "link") return 5;
+        return 6;
       };
       const candidates = readableNodes
         .map((node, index) => ({ node, index }))
@@ -192,7 +249,9 @@ export class DeterministicDrafter implements ActionDrafter {
           if (pa !== pb) return pa - pb;
           return a.index - b.index;
         });
-      for (const { node } of candidates) {
+      const unclicked = candidates.filter(({ node }) => !clickedSids.has(node.sid));
+      const ordered = [...unclicked, ...candidates.filter(({ node }) => clickedSids.has(node.sid))];
+      for (const { node } of ordered) {
         pushAction({ type: "click", sid: node.sid });
         if (results.length >= limit) break;
       }

@@ -125,7 +125,7 @@ export async function waitForDomSettle(
 ): Promise<SettleResponse> {
   const quietMs = Math.max(0, Math.floor(opts?.quietMs ?? 80));
   const maxWaitMs = Math.max(quietMs, Math.floor(opts?.maxWaitMs ?? 600));
-  const expression = `(${settleInPage.toString()})(${quietMs}, ${maxWaitMs})`;
+  const expression = `(() => { const __name = (fn) => fn; return (${settleInPage.toString()})(${quietMs}, ${maxWaitMs}); })()`;
   const response = await client.send<EvaluateResponse>(
     "Runtime.evaluate",
     { expression, awaitPromise: true, returnByValue: true },
