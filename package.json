@@ -14,7 +14,7 @@
     "bench": "tsx src/cli/index.ts bench",
     "serve": "tsx src/cli/index.ts serve",
     "attach": "tsx src/cli/index.ts attach",
-    "verify": "node scripts/go-verifier.mjs"
+    "verify": "go run ./scripts/go-verifier"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",

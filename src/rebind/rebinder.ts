@@ -368,6 +368,11 @@ function setSelectAtPoint(x: number, y: number, value: string): boolean {
   return true;
 }
 
+export interface ExecuteActionOptions {
+  quietMs?: number;
+  maxWaitMs?: number;
+}
+
 async function waitForDocumentReady(
   client: CDPClient,
   sessionId: string,
@@ -389,7 +394,7 @@ async function waitForDocumentReady(
     } catch {
       // Execution context is destroyed while navigating; poll again.
     }
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error(
     `Navigation did not reach ready state${expectedUrl ? ` for ${expectedUrl}` : ""}`,
@@ -403,14 +408,17 @@ async function finishAction(
   lastGraph: AffordanceGraph | null,
   tier: RebindTier,
   started: number,
+  opts?: ExecuteActionOptions,
 ): Promise<ActionResult> {
+  const quietMs = opts?.quietMs ?? 80;
+  const maxWaitMs = opts?.maxWaitMs ?? 600;
   let settledMs = 0;
   try {
-    const settle = await waitForDomSettle(client, sessionId, { quietMs: 80, maxWaitMs: 600 });
+    const settle = await waitForDomSettle(client, sessionId, { quietMs, maxWaitMs });
     settledMs = settle.settledMs;
   } catch {
     await waitForDocumentReady(client, sessionId, null);
-    const settle = await waitForDomSettle(client, sessionId, { quietMs: 80, maxWaitMs: 600 });
+    const settle = await waitForDomSettle(client, sessionId, { quietMs, maxWaitMs });
     settledMs = settle.settledMs;
   }
 
@@ -431,13 +439,14 @@ export async function executeAction(
   sessionId: string,
   action: AgentAction,
   lastGraph: AffordanceGraph | null,
+  opts?: ExecuteActionOptions,
 ): Promise<ActionResult> {
   const started = Date.now();
 
   if (action.type === "navigate") {
     await client.send("Page.navigate", { url: action.url }, sessionId);
     await waitForDocumentReady(client, sessionId, action.url);
-    return finishAction(client, sessionId, action, lastGraph, 0, started);
+    return finishAction(client, sessionId, action, lastGraph, 0, started, opts);
   }
 
   if (action.type === "scroll") {
@@ -448,7 +457,7 @@ export async function executeAction(
       { type: "mouseWheel", x: 640, y: 450, deltaX: 0, deltaY },
       sessionId,
     );
-    return finishAction(client, sessionId, action, lastGraph, 0, started);
+    return finishAction(client, sessionId, action, lastGraph, 0, started, opts);
   }
 
   if (lastGraph === null) {
@@ -478,5 +487,5 @@ export async function executeAction(
     }
   }
 
-  return finishAction(client, sessionId, action, lastGraph, tier, started);
+  return finishAction(client, sessionId, action, lastGraph, tier, started, opts);
 }

@@ -206,7 +206,10 @@ export class SpeculationEngine {
         let result: Awaited<ReturnType<typeof executeAction>> | null;
         try {
           result = await Promise.race([
-            executeAction(this.client, tab.sessionId, action, graph),
+            executeAction(this.client, tab.sessionId, action, graph, {
+              quietMs: 25,
+              maxWaitMs: 300,
+            }),
             abortPromise,
           ]);
         } finally {
@@ -215,7 +218,7 @@ export class SpeculationEngine {
         if (signal.aborted || result === null) continue;
 
         // Give async Fetch.failRequest callbacks a beat to report blocked mutations.
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 5));
         if (signal.aborted || blocked) continue;
 
         const entry: SpeculationEntry = {

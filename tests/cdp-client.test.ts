@@ -117,7 +117,17 @@ describe("Raw CDP client & launcher", () => {
       }
     } finally {
       child.kill("SIGKILL");
-      await rm(profile, { recursive: true, force: true });
+      if (child.exitCode === null && child.signalCode === null) {
+        await new Promise<void>((resolve) => {
+          child.once("exit", () => resolve());
+        });
+      }
+      await rm(profile, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100,
+      });
     }
   }, 60_000);
 });

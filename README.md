@@ -70,20 +70,20 @@ for the latest raw output.)
 
 <!-- BENCH_TABLE_START -->
 Measured by `pnpm bench` (`simulatedThinkMs = 400`, run ID
-`3b4d8ef7-97d2-4258-91c9-837b78f6adfe`, 2026-12-16) on local headless
+`0d8222dc-5149-4110-b13a-fab90e74e2c5`, 2026-12-16) on local headless
 Chromium across all five offline SPAs (22 steps per mode):
 
 | Mode | Completion | Mean prompt tokens/step | p50 latency (ms) | p95 latency (ms) | Leaked mutations |
 | --- | --- | --- | --- | --- | --- |
-| BaselineFullA11y | 100.00% | 529.27 | 106.00 | 209.60 | 0 |
-| SpecDOMDiffOnly | 100.00% | 105.05 | 105.00 | 158.20 | 0 |
-| SpecDOMFull | 100.00% | 105.45 | 49.50 | 162.45 | 0 |
+| BaselineFullA11y | 100.00% | 529.27 | 103.50 | 152.95 | 0 |
+| SpecDOMDiffOnly | 100.00% | 105.05 | 104.00 | 152.15 | 0 |
+| SpecDOMFull | 100.00% | 105.45 | 49.00 | 153.45 | 0 |
 
 - Prompt token reduction (`SpecDOMFull` vs `BaselineFullA11y`): **80.08%**
   (target >= 50% — PASS).
 - Leaked mutating HTTP requests during speculation: **0** (target 0 — PASS).
 - p50 action latency improvement (`SpecDOMDiffOnly` − `SpecDOMFull`):
-  **55.50 ms** (105.00 ms vs 49.50 ms — PASS).
+  **55.00 ms** (104.00 ms vs 49.00 ms — PASS).
 - Speculation outcomes in `SpecDOMFull`: 11 hits, 4 misses, 2 skipped
   mutating, 5 initial navigations; all 22 steps completed in every mode.
 <!-- BENCH_TABLE_END -->

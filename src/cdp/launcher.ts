@@ -198,12 +198,22 @@ async function launchLocal(headless: boolean): Promise<BrowserHandle> {
           proc.kill("SIGKILL");
           await exited;
         }
-        await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+        await rm(profileDir, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 50,
+        }).catch(() => {});
       },
     };
   } catch (err) {
     if (proc && proc.exitCode === null) proc.kill("SIGKILL");
-    await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+    await rm(profileDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 50,
+    }).catch(() => {});
     throw err;
   }
 }
