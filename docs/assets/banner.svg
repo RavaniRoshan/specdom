@@ -1,137 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">SpecDOM — local-first semantic browser runtime for AI agents</title>
-  <desc id="desc">SpecDOM compiles pages into semantic diffs and speculatively executes likely actions in isolated shadow tabs.</desc>
+  <title id="title">SpecDOM — A browser runtime that thinks ahead</title>
+  <desc id="desc">SpecDOM compiles live pages into semantic diffs, speculates read-only actions in shadow tabs, and blocks every mutation with a CDP firewall.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#07090c"/>
-      <stop offset="0.55" stop-color="#0a0f0d"/>
-      <stop offset="1" stop-color="#0b1210"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121212"/>
+      <stop offset="1" stop-color="#0d0d0d"/>
     </linearGradient>
-    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#d6ff62"/>
-      <stop offset="1" stop-color="#7dffb2"/>
-    </linearGradient>
-    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#62f2ff"/>
-      <stop offset="1" stop-color="#5b8cff"/>
-    </linearGradient>
-    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#b6ff3d" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#b6ff3d" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#45e0ff" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#45e0ff" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.022" stroke-width="1"/>
     </pattern>
-    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="10" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <filter id="panelShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.55"/>
-    </filter>
   </defs>
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <rect width="1280" height="420" fill="url(#grid)"/>
+  <line x1="64" y1="356" x2="1216" y2="356" stroke="#343434" stroke-width="1"/>
 
-  <rect width="1280" height="420" rx="26" fill="url(#bg)"/>
-  <rect width="1280" height="420" rx="26" fill="url(#grid)"/>
-  <circle cx="1120" cy="80" r="300" fill="url(#glowA)"/>
-  <circle cx="980" cy="330" r="260" fill="url(#glowB)"/>
-  <path d="M0 356 C 240 310, 400 390, 640 342 S 1040 286, 1280 330" fill="none" stroke="#b6ff3d" stroke-opacity="0.09" stroke-width="1"/>
-
-  <!-- brand pill -->
-  <g transform="translate(64 54)">
-    <rect width="344" height="32" rx="16" fill="#b6ff3d" fill-opacity="0.08" stroke="#b6ff3d" stroke-opacity="0.4"/>
-    <circle cx="18" cy="16" r="4" fill="#b6ff3d"/>
-    <text x="32" y="21" fill="#d6ff62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1.7">LOCAL-FIRST BROWSER RUNTIME FOR AGENTS</text>
+  <!-- mark -->
+  <g transform="translate(64 58)">
+    <path d="M20 2 L2 24 L20 46" fill="none" stroke="#d2d2d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M56 2 L74 24 L56 46" fill="none" stroke="#d2d2d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="38" cy="24" r="5.5" fill="#d2d2d2"/>
+    <text x="94" y="34" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.8" fill="#d2d2d2">SpecDOM</text>
   </g>
 
-  <!-- wordmark -->
-  <text x="60" y="190" fill="#f5f7f2" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="104" font-weight="800" letter-spacing="-6">Spec<tspan fill="url(#lime)">DOM</tspan></text>
-  <text x="64" y="240" fill="#a7b2a9" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="25" font-weight="500">See less. Predict more. Never leak a mutation.</text>
+  <text x="64" y="108" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="2.4" fill="#8c8c8c">LOCAL-FIRST BROWSER RUNTIME FOR AGENTS</text>
 
-  <!-- feature chips -->
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">
-    <g transform="translate(64 280)">
-      <rect width="146" height="30" rx="15" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.1"/>
-      <text x="16" y="20" fill="#d7ded8">semantic diffs</text>
-    </g>
-    <g transform="translate(222 280)">
-      <rect width="168" height="30" rx="15" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.1"/>
-      <text x="16" y="20" fill="#d7ded8">speculative actions</text>
-    </g>
-    <g transform="translate(402 280)">
-      <rect width="128" height="30" rx="15" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.1"/>
-      <text x="16" y="20" fill="#d7ded8">zero cloud</text>
-    </g>
+  <text x="62" y="196" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="400" letter-spacing="-3.5" fill="#dfdfdf">The browser,</text>
+  <text x="62" y="286" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="400" letter-spacing="-3.5" fill="#6f6f6f">but it thinks ahead.</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="64" y="390" font-size="22" font-weight="600" fill="#dfdfdf">80.08%</text>
+    <text x="152" y="390" font-size="13" fill="#6f6f6f">fewer prompt tokens</text>
+    <text x="370" y="390" font-size="22" font-weight="600" fill="#dfdfdf">0</text>
+    <text x="390" y="390" font-size="13" fill="#6f6f6f">leaked mutations</text>
+    <text x="570" y="390" font-size="22" font-weight="600" fill="#dfdfdf">55 ms</text>
+    <text x="640" y="390" font-size="13" fill="#6f6f6f">faster p50</text>
   </g>
 
-  <!-- stacked shadow tabs -->
-  <g transform="translate(744 56)" filter="url(#panelShadow)">
-    <g transform="translate(54 44)" opacity="0.3">
-      <rect width="360" height="220" rx="16" fill="#0c1310" stroke="#b6ff3d" stroke-opacity="0.2"/>
+  <!-- right side card -->
+  <g transform="translate(860 84)">
+    <rect width="356" height="236" rx="6" fill="#181818" stroke="#343434"/>
+    <rect x="0" y="0" width="356" height="40" rx="6" fill="#1c1c1c"/>
+    <rect x="0" y="28" width="356" height="12" fill="#1c1c1c"/>
+    <line x1="0" y1="40" x2="356" y2="40" stroke="#2a2a2a"/>
+    <circle cx="20" cy="20" r="4.5" fill="#6a4a48"/>
+    <circle cx="35" cy="20" r="4.5" fill="#6a5a3a"/>
+    <circle cx="50" cy="20" r="4.5" fill="#445a48"/>
+    <text x="68" y="24" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#6f6f6f">specdom act</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+      <text x="24" y="74" fill="#8c8c8c">$</text>
+      <text x="40" y="74" fill="#bcbcbc">observe /shop</text>
+      <text x="158" y="74" fill="#666">→</text>
+      <text x="176" y="74" fill="#9ec7d8">+4 / ~2 nodes</text>
+      <text x="24" y="100" fill="#a9cda9">+ ADD  button "View Alpha"</text>
+      <text x="24" y="122" fill="#9ec7d8">~ MOD  region "Catalog"</text>
+      <text x="24" y="152" fill="#8c8c8c">predict</text>
+      <text x="80" y="152" fill="#bcbcbc">click "Filter: Electronics"</text>
+      <rect x="24" y="168" width="34" height="18" rx="3" fill="#2a3326"/>
+      <text x="30" y="181" fill="#bfd9a8" font-size="10" font-weight="700">HIT</text>
+      <text x="66" y="181" fill="#dfdfdf">shadow tab in</text>
+      <text x="166" y="181" fill="#d7e7b0" font-weight="700">0 ms</text>
+      <text x="24" y="212" fill="#6f6f6f">firewall: 0 leaked mutations</text>
     </g>
-    <g transform="translate(27 22)" opacity="0.55">
-      <rect width="360" height="220" rx="16" fill="#0d1411" stroke="#b6ff3d" stroke-opacity="0.3"/>
-    </g>
-    <g>
-      <rect width="372" height="226" rx="16" fill="#0d1412" stroke="#b6ff3d" stroke-opacity="0.48"/>
-      <path d="M0 16 A 16 16 0 0 1 16 0 H 356 A 16 16 0 0 1 372 16 V 42 H 0 Z" fill="#111b16"/>
-      <circle cx="20" cy="21" r="4" fill="#ff6b5e" fill-opacity="0.8"/>
-      <circle cx="34" cy="21" r="4" fill="#ffc14d" fill-opacity="0.8"/>
-      <circle cx="48" cy="21" r="4" fill="#7dffb2" fill-opacity="0.8"/>
-      <text x="66" y="25" fill="#718076" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">shadow-tab://speculation-07</text>
-      <text x="294" y="25" fill="#b6ff3d" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">HIT</text>
-
-      <!-- mini app -->
-      <text x="22" y="72" fill="#f0f4ee" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Product catalog</text>
-      <rect x="22" y="88" width="94" height="24" rx="6" fill="#b6ff3d" fill-opacity="0.12" stroke="#b6ff3d" stroke-opacity="0.35"/>
-      <text x="32" y="104" fill="#d6ff62" font-family="ui-monospace, monospace" font-size="9.5">Filter: Electronics</text>
-      <rect x="128" y="88" width="66" height="24" rx="6" fill="#ffffff" fill-opacity="0.04"/>
-      <text x="142" y="104" fill="#7f8c82" font-family="ui-monospace, monospace" font-size="9.5">Books</text>
-
-      <g font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11">
-        <rect x="22" y="128" width="100" height="68" rx="9" fill="#111b16" stroke="#ffffff" stroke-opacity="0.07"/>
-        <rect x="32" y="138" width="34" height="24" rx="5" fill="url(#cyan)" fill-opacity="0.3"/>
-        <text x="32" y="177" fill="#e9efea" font-weight="700">Alpha</text>
-        <text x="32" y="189" fill="#6f7d73" font-size="8.5">$129.00</text>
-
-        <rect x="132" y="128" width="100" height="68" rx="9" fill="#111b16" stroke="#b6ff3d" stroke-opacity="0.55"/>
-        <rect x="142" y="138" width="34" height="24" rx="5" fill="#b6ff3d" fill-opacity="0.25"/>
-        <text x="142" y="177" fill="#f5f7f2" font-weight="700">Beta</text>
-        <text x="142" y="189" fill="#b6ff3d" font-size="8.5">target · tier 2</text>
-
-        <rect x="242" y="128" width="108" height="68" rx="9" fill="#111b16" stroke="#ffffff" stroke-opacity="0.07"/>
-        <rect x="252" y="138" width="34" height="24" rx="5" fill="url(#cyan)" fill-opacity="0.3"/>
-        <text x="252" y="177" fill="#e9efea" font-weight="700">Gamma</text>
-        <text x="252" y="189" fill="#6f7d73" font-size="8.5">$89.00</text>
-      </g>
-
-      <path d="M110 202 C 138 220, 154 220, 178 202" fill="none" stroke="#b6ff3d" stroke-width="1.6" stroke-dasharray="4 4"/>
-      <circle cx="110" cy="202" r="3" fill="#b6ff3d"/>
-      <circle cx="178" cy="202" r="3" fill="#b6ff3d"/>
-    </g>
-  </g>
-
-  <!-- hit badge -->
-  <g transform="translate(1092 250)" filter="url(#softGlow)">
-    <rect width="116" height="62" rx="14" fill="#b6ff3d"/>
-    <text x="16" y="25" fill="#071006" font-family="ui-monospace, monospace" font-size="10" font-weight="800" letter-spacing="1">SPECULATIVE</text>
-    <text x="16" y="48" fill="#071006" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="23" font-weight="800">0 ms</text>
-  </g>
-
-  <!-- stats footer -->
-  <g transform="translate(64 350)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-    <text x="0" y="0" fill="#b6ff3d" font-size="15" font-weight="800">80.08%</text>
-    <text x="68" y="0" fill="#718076" font-size="12">fewer prompt tokens</text>
-    <text x="270" y="0" fill="#b6ff3d" font-size="15" font-weight="800">0</text>
-    <text x="284" y="0" fill="#718076" font-size="12">leaked mutations</text>
-    <text x="430" y="0" fill="#b6ff3d" font-size="15" font-weight="800">55 ms</text>
-    <text x="486" y="0" fill="#718076" font-size="12">faster p50</text>
   </g>
 </svg>
