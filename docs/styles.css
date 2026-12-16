@@ -638,7 +638,24 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   color: #8c8c8c;
   min-width: 0;
 }
-.bench-card-featured { background: #181818; }
+.bench-card-featured {
+  border-color: rgba(182, 255, 61, 0.3);
+  box-shadow: 0 0 0 1px rgba(182, 255, 61, 0.05), 0 30px 90px rgba(0, 0, 0, 0.35);
+}
+.bench-card-featured .bench-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c8e79a;
+}
+.bench-card-featured .bench-card-kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b6ff3d;
+  box-shadow: 0 0 0 4px rgba(182, 255, 61, 0.1);
+}
 .bench-card-kicker {
   font-size: 12px;
   font-weight: 600;
@@ -693,22 +710,14 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #2a2a2a;
+  border-top: 1px solid #2a2a2a;
   font-size: 14px;
   color: #bfbfbf;
 }
-.bench-list li:last-child { border-bottom: none; }
 .li-dot {
   width: 6px; height: 6px; border-radius: 50%; background: #555; flex-shrink: 0;
 }
 .li-dot.good { background: #9ad1a0; }
-.bench-frame {
-  position: absolute;
-  pointer-events: none;
-  left: -24px; top: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
-}
 
 .bench-table-wrap {
   margin-top: 40px;
@@ -930,8 +939,11 @@ code, pre { font-family: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Conso
 .footer-link:hover { color: #dfdfdf; }
 .footer-wordmark {
   position: absolute;
-  bottom: 0; left: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
   width: 100%;
+  max-width: 1440px;
   aspect-ratio: 1440 / 340;
   z-index: 1;
   pointer-events: none;
@@ -1022,7 +1034,6 @@ a:focus-visible, button:focus-visible {
   .feature-card { padding: 32px; }
   .feature-card-large .feature-visual { margin: -32px -32px 32px; aspect-ratio: 8 / 5; }
   .bench-cards { grid-template-columns: 1fr; gap: 32px; }
-  .bench-frame { object-fit: fill; }
   .closing-cta { width: calc(100% - 48px); margin-top: 110px; padding: 0 24px 100px; }
   .close-frame { padding: 72px 20px; }
   .footer-content { flex-direction: column; gap: 40px; }
@@ -1107,4 +1118,46 @@ a:focus-visible, button:focus-visible {
   .bench-table .row-featured td { background: transparent; }
   .bench-table .row-featured { border-color: rgba(182, 255, 61, 0.3); background: #191d17; }
   .bench-footnote { padding: 14px 0; border: 0; background: transparent; }
+}
+
+/* Stack strip (reference customer-logos pattern, adapted) */
+.logos-section {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 120px 32px 0;
+  text-align: center;
+}
+.logos-section p {
+  max-width: 340px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #8c8c8c;
+  text-wrap: pretty;
+}
+.stack-logos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  place-items: center;
+  gap: 44px 32px;
+  max-width: 1000px;
+  margin: 56px auto 0;
+}
+.stack-logos span {
+  display: block;
+  max-width: 100%;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: #8c8c8c;
+  opacity: 0.9;
+  transition: color 0.25s, opacity 0.25s;
+  white-space: nowrap;
+}
+.stack-logos span:hover { color: #dfdfdf; opacity: 1; }
+@media (max-width: 928px) {
+  .logos-section { padding: 96px 24px 0; }
+  .logos-section p { font-size: 14px; }
+  .stack-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .stack-logos span { font-size: 16px; }
 }
