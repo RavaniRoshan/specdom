@@ -174,9 +174,25 @@ export class DeterministicDrafter implements ActionDrafter {
     }
 
     if (results.length < limit) {
-      for (const node of readableNodes) {
-        if (node.role !== "button" && node.role !== "link" && node.role !== "tab") continue;
-        // Skip stateful controls whose names suggest an alternate flow unless nothing else exists.
+      const priorityOf = (node: AffordanceNode): number => {
+        if (node.role === "button" && /^(apply\b|filter:|view\b|open\b)/i.test(node.name)) return 0;
+        if (node.role === "button") return 1;
+        if (node.role === "tab") return 2;
+        if (node.role === "link") return 3;
+        return 4;
+      };
+      const candidates = readableNodes
+        .map((node, index) => ({ node, index }))
+        .filter(
+          ({ node }) => node.role === "button" || node.role === "link" || node.role === "tab",
+        )
+        .sort((a, b) => {
+          const pa = priorityOf(a.node);
+          const pb = priorityOf(b.node);
+          if (pa !== pb) return pa - pb;
+          return a.index - b.index;
+        });
+      for (const { node } of candidates) {
         pushAction({ type: "click", sid: node.sid });
         if (results.length >= limit) break;
       }

@@ -127,12 +127,148 @@ function resolveTarget(
   throw new StaleRefError(action.sid, nearestCandidates(fresh, old));
 }
 
+function ensureTargetPoint(
+  name: string,
+  role: string,
+  x: number,
+  y: number,
+): { x: number; y: number; scrolled: boolean } {
+  if (x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight) {
+    return { x, y, scrolled: false };
+  }
+  const norm = (value: string): string => value.replace(/\s+/g, " ").trim().toLowerCase();
+  const wanted = norm(name);
+  const wantedRole = role.toLowerCase();
+
+  const nameOf = (el: Element): string => {
+    const aria = el.getAttribute("aria-label");
+    if (aria) return aria;
+    const tag = el.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      const id = el.getAttribute("id");
+      if (id) {
+        try {
+          const label = el.ownerDocument.querySelector(`label[for="${id}"]`);
+          if (label && label.textContent) return label.textContent;
+        } catch {
+          // Ignore invalid selector from unusual IDs.
+        }
+      }
+      const placeholder = el.getAttribute("placeholder");
+      if (placeholder) return placeholder;
+    }
+    const title = el.getAttribute("title");
+    if (title) return title;
+    if (el.childElementCount === 0) return el.textContent ?? "";
+    return el.textContent ?? "";
+  };
+
+  const roleOf = (el: Element): string => {
+    const explicit = el.getAttribute("role");
+    if (explicit) return explicit.toLowerCase();
+    const tag = el.tagName.toLowerCase();
+    if (tag === "button") return "button";
+    if (tag === "a") return "link";
+    if (tag === "select") return "combobox";
+    if (tag === "textarea") return "textbox";
+    if (tag === "input") {
+      const type = (el.getAttribute("type") ?? "text").toLowerCase();
+      if (type === "search" || type === "text" || type === "email") return "textbox";
+      if (type === "checkbox") return "checkbox";
+      if (type === "radio") return "radio";
+      if (type === "submit" || type === "button") return "button";
+    }
+    return tag;
+  };
+
+  interface Found {
+    el: Element;
+    ox: number;
+    oy: number;
+  }
+  const matches: Found[] = [];
+
+  const walk = (root: Document | ShadowRoot, ox: number, oy: number): void => {
+    let elements: Element[] = [];
+    try {
+      elements = Array.from(root.querySelectorAll("*"));
+    } catch {
+      elements = [];
+    }
+    for (const el of elements) {
+      if (norm(nameOf(el)) === wanted) {
+        matches.push({ el, ox, oy });
+      }
+      if (el.shadowRoot) walk(el.shadowRoot, ox, oy);
+      if (el.tagName === "IFRAME") {
+        try {
+          const frame = el as HTMLIFrameElement;
+          if (frame.contentDocument) {
+            const rect = el.getBoundingClientRect();
+            walk(frame.contentDocument, ox + rect.left + frame.clientLeft, oy + rect.top + frame.clientTop);
+          }
+        } catch {
+          // Cross-origin iframe cannot be inspected from here.
+        }
+      }
+    }
+  };
+  walk(document, 0, 0);
+
+  matches.sort((a, b) => {
+    const ar = roleOf(a.el) === wantedRole ? 0 : 1;
+    const br = roleOf(b.el) === wantedRole ? 0 : 1;
+    return ar - br;
+  });
+  const found = matches[0];
+  if (found) {
+    try {
+      found.el.scrollIntoView({ block: "center", inline: "center" });
+    } catch {
+      // Ignore scrollIntoView failures.
+    }
+    const rect = found.el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      return {
+        x: found.ox + rect.left + rect.width / 2,
+        y: found.oy + rect.top + rect.height / 2,
+        scrolled: true,
+      };
+    }
+  }
+
+  const deltaX = x - window.innerWidth / 2;
+  const deltaY = y - window.innerHeight / 2;
+  window.scrollBy(deltaX, deltaY);
+  return {
+    x: Math.min(Math.max(x - deltaX, 4), Math.max(4, window.innerWidth - 4)),
+    y: Math.min(Math.max(y - deltaY, 4), Math.max(4, window.innerHeight - 4)),
+    scrolled: true,
+  };
+}
+
 async function clickAt(
   client: CDPClient,
   sessionId: string,
-  bbox: readonly number[],
+  node: Pick<AffordanceNode, "bbox" | "name" | "role">,
 ): Promise<void> {
-  const [x, y] = center(bbox);
+  let [x, y] = center(node.bbox);
+  try {
+    const expression = `(${ensureTargetPoint.toString()})(${JSON.stringify(node.name)}, ${JSON.stringify(node.role)}, ${x}, ${y})`;
+    const response = await client.send<{
+      result?: { value?: { x?: number; y?: number; scrolled?: boolean } };
+    }>("Runtime.evaluate", { expression, returnByValue: true }, sessionId);
+    const point = response.result?.value;
+    if (point && typeof point.x === "number" && typeof point.y === "number") {
+      x = point.x;
+      y = point.y;
+      if (point.scrolled) {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+    }
+  } catch {
+    // Fall back to the compiled bbox coordinates.
+  }
   await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, sessionId);
   await client.send(
     "Input.dispatchMouseEvent",
@@ -264,7 +400,7 @@ async function finishAction(
   client: CDPClient,
   sessionId: string,
   action: AgentAction,
-  lastGraph: AffordanceGraph,
+  lastGraph: AffordanceGraph | null,
   tier: RebindTier,
   started: number,
 ): Promise<ActionResult> {
@@ -294,7 +430,7 @@ export async function executeAction(
   client: CDPClient,
   sessionId: string,
   action: AgentAction,
-  lastGraph: AffordanceGraph,
+  lastGraph: AffordanceGraph | null,
 ): Promise<ActionResult> {
   const started = Date.now();
 
@@ -315,17 +451,21 @@ export async function executeAction(
     return finishAction(client, sessionId, action, lastGraph, 0, started);
   }
 
+  if (lastGraph === null) {
+    throw new Error(`Action ${action.type} requires a prior graph`);
+  }
+
   const fresh = await compileAffordanceGraph(client, sessionId);
   const { node, tier } = resolveTarget(action, fresh, lastGraph);
 
   if (action.type === "click") {
-    await clickAt(client, sessionId, node.bbox);
+    await clickAt(client, sessionId, node);
   } else if (action.type === "type") {
-    await clickAt(client, sessionId, node.bbox);
+    await clickAt(client, sessionId, node);
     await clearFocusedField(client, sessionId);
     await client.send("Input.insertText", { text: action.text }, sessionId);
   } else {
-    await clickAt(client, sessionId, node.bbox);
+    await clickAt(client, sessionId, node);
     const [x, y] = center(node.bbox);
     const expression = `(${setSelectAtPoint.toString()})(${x}, ${y}, ${JSON.stringify(action.value)})`;
     const response = await client.send<{ result?: { value?: boolean } }>(
