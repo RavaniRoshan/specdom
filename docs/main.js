@@ -221,17 +221,26 @@
       c.textBaseline = 'alphabetic';
       c.fillStyle = 'white';
 
+      // Fit the title inside the 680x165 logical canvas so no word is clipped.
+      const logicalW = 680;
+      const widest = Math.max(...lines.map((line) => c.measureText(line).width));
+      const fit = Math.min(1, (logicalW - 48) / widest);
+      const fontSize = Math.max(24, Math.floor(128 * fit));
+      c.font = fontSize + 'px Faculty';
+      c.letterSpacing = (-3.84 * fit).toFixed(2) + 'px';
+
       const glyphs = [];
       lines.forEach((line, row) => {
         const lineWidth = c.measureText(line).width;
-        const startX = (680 - lineWidth) / 2;
+        const startX = (logicalW - lineWidth) / 2;
+        const baseline = fontSize * (1.109375 + row);
         let x = startX;
         [...line].forEach((ch) => {
           const cw = c.measureText(ch).width;
-          glyphs.push({ x, width: cw, y: row * 128 + 18, row, index: glyphs.length });
+          glyphs.push({ x, width: cw, y: baseline - fontSize + 4 * fit, row, index: glyphs.length });
           x += cw;
         });
-        c.fillText(line, startX, 142 + 128 * row);
+        c.fillText(line, startX, baseline);
       });
 
       const maskData = c.getImageData(0, 0, W, H).data;
@@ -256,7 +265,7 @@
         for (let x = 1; x < W - 1; x++) {
           const i = y * W + x;
           if (maskData[i * 4 + 3]) {
-            const glyph = glyphs.find(g => x / 2 >= g.x && x / 2 < g.x + g.width && y / 2 >= g.y && y / 2 < g.y + 128);
+            const glyph = glyphs.find(g => x / 2 >= g.x && x / 2 < g.x + g.width && y / 2 >= g.y && y / 2 < g.y + fontSize);
             if (glyph) {
               pixels.push({ i, x: x / 2, y: y / 2, g: glyph, nx: (d[i + 2] - d[i - 2] || 0) / 4, ny: (d[i + 2 * W] - d[i - 2 * W] || 0) / 4 });
             }
@@ -273,7 +282,7 @@
         const states = new Map(glyphs.map((g, idx) => {
           const order = (g.row + (idx % 24) / 24) / 2;
           const entrance = Math.max(0, Math.min(1, (elapsed - order * 0.6) / 0.4));
-          const hit = Math.max(Math.abs(pointer.x - (g.x + g.width / 2)) / (g.width / 2 + 10), Math.abs(pointer.y - (g.y + 64)) / 64);
+          const hit = Math.max(Math.abs(pointer.x - (g.x + g.width / 2)) / (g.width / 2 + 10), Math.abs(pointer.y - (g.y + fontSize / 2)) / (fontSize / 2));
           return [g, { entrance, hover: Math.max(0, Math.min(1, (1 - hit) / 0.45)) }];
         }));
         const out = output.data;
